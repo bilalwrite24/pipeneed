@@ -1,0 +1,6 @@
+{
+  "name": "PIPENEED — AI-Powered GTM Engineering Agency",
+  "description": "We engineer AI-powered growth systems that build your B2B sales pipeline through research, sales intelligence, and thoughtful automation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

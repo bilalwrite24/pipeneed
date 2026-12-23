@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy-deep: #091426;
+  --color-navy-mid: #101D35;
+  --color-navy-elevated: #142544;
+  --color-gold: #D6B46A;
+  --color-gold-light: #EAD39A;
+  --color-gold-dark: #B59249;
+  --color-electric: #1B84E1;
+  --color-cyan-brand: #13C2F3;
+  --color-soft-grey: #E9EDF3;
+}
+
+@layer base {
+  html {
+    background-color: #091426;
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: #091426;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  section[id] {
+    scroll-margin-top: 5rem;
+  }
+}
+
+.bg-architectural-grid {
+  background-image:
+    linear-gradient(to right, rgba(233, 237, 243, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(233, 237, 243, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.text-gold-gradient {
+  background: linear-gradient(135deg, #F0DDB0 0%, #D6B46A 52%, #B89348 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.surface-glass {
+  background: linear-gradient(180deg, rgba(16, 29, 53, 0.84) 0%, rgba(11, 22, 42, 0.88) 100%);
+  backdrop-filter: blur(12px);
+}
+
+@keyframes dashFlow {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes nodeBreath {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.06);
+  }
+}
+
+.animate-dash-flow {
+  animation: dashFlow 2.6s linear infinite;
+}
+
+.animate-node-breath {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nodeBreath 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-dash-flow,
+  .animate-node-breath {
+    animation: none;
+  }
+}
+
+/* Native subtle styling for smooth dialog entrance */
+dialog::backdrop {
+  background: rgba(5, 11, 22, 0.78);
+  backdrop-filter: blur(6px);
+}
