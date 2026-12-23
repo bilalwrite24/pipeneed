@@ -1,35 +1,11 @@
 import crypto from 'node:crypto';
-import type { IncomingMessage, ServerResponse } from 'node:http';
-
-interface ContactFormInput {
-  fullName: string;
-  businessEmail: string;
-  companyName: string;
-  website: string;
-  industry: string;
-  requiredService: string;
-  monthlyGoal: string;
-  projectDetails: string;
-}
-
-type ContactFormErrors = Partial<Record<keyof ContactFormInput, string>>;
-
-interface VercelLikeRequest extends IncomingMessage {
-  body?: unknown;
-  query?: Record<string, string | string[] | undefined>;
-}
-
-interface VercelLikeResponse extends ServerResponse {
-  status?: (code: number) => VercelLikeResponse;
-  json?: (payload: unknown) => void;
-}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX_REQUESTS = 6;
-const ipRequests = new Map<string, number[]>();
+const ipRequests = new Map();
 
-function sendJson(res: VercelLikeResponse, statusCode: number, payload: unknown): void {
+function sendJson(res, statusCode, payload) {
   if (typeof res.status === 'function' && typeof res.json === 'function') {
     const next = res.status(statusCode);
     if (typeof next?.json === 'function') {
@@ -42,8 +18,8 @@ function sendJson(res: VercelLikeResponse, statusCode: number, payload: unknown)
   res.end(JSON.stringify(payload));
 }
 
-function escapeHtml(value: string): string {
-  return value
+function escapeHtml(value) {
+  return String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -51,7 +27,7 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function normalizeWebsiteUrl(raw: string): { valid: boolean; normalized: string } {
+function normalizeWebsiteUrl(raw) {
   const trimmed = raw.trim();
   if (!trimmed) return { valid: true, normalized: '' };
 
@@ -79,8 +55,8 @@ function normalizeWebsiteUrl(raw: string): { valid: boolean; normalized: string 
   }
 }
 
-function validateContactForm(input: Partial<ContactFormInput>) {
-  const sanitized: ContactFormInput = {
+function validateContactForm(input) {
+  const sanitized = {
     fullName: typeof input.fullName === 'string' ? input.fullName.trim().slice(0, 120) : '',
     businessEmail:
       typeof input.businessEmail === 'string' ? input.businessEmail.trim().slice(0, 180) : '',
@@ -96,7 +72,7 @@ function validateContactForm(input: Partial<ContactFormInput>) {
       typeof input.projectDetails === 'string' ? input.projectDetails.trim().slice(0, 3000) : '',
   };
 
-  const errors: ContactFormErrors = {};
+  const errors = {};
   if (sanitized.fullName.length < 2) errors.fullName = 'Please enter your full name.';
   if (!EMAIL_PATTERN.test(sanitized.businessEmail)) {
     errors.businessEmail = 'Please enter a valid business email address.';
@@ -119,7 +95,7 @@ function validateContactForm(input: Partial<ContactFormInput>) {
   return { isValid: Object.keys(errors).length === 0, sanitized, errors };
 }
 
-function isSafeWebhookUrl(raw: string): boolean {
+function isSafeWebhookUrl(raw) {
   if (!raw) return false;
   try {
     const parsed = new URL(raw);
@@ -155,7 +131,7 @@ function isSafeWebhookUrl(raw: string): boolean {
   }
 }
 
-function isRateLimited(ip: string): boolean {
+function isRateLimited(ip) {
   const now = Date.now();
   const timestamps = (ipRequests.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
   if (timestamps.length >= RATE_MAX_REQUESTS) {
@@ -167,7 +143,7 @@ function isRateLimited(ip: string): boolean {
   return false;
 }
 
-async function readBody(req: VercelLikeRequest): Promise<unknown> {
+async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string') {
     if (req.body.length > 65536) return null;
@@ -179,11 +155,11 @@ async function readBody(req: VercelLikeRequest): Promise<unknown> {
   }
 
   return new Promise((resolve) => {
-    const chunks: Buffer[] = [];
+    const chunks = [];
     let totalBytes = 0;
     let settled = false;
 
-    req.on('data', (chunk: Buffer) => {
+    req.on('data', (chunk) => {
       totalBytes += chunk.length;
       if (totalBytes > 65536) {
         settled = true;
@@ -208,14 +184,14 @@ async function readBody(req: VercelLikeRequest): Promise<unknown> {
   });
 }
 
-export default async function handler(req: VercelLikeRequest, res: VercelLikeResponse) {
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
     return;
   }
 
-  const forwarded = req.headers['x-forwarded-for'];
+  const forwarded = req.headers?.['x-forwarded-for'];
   const clientIp =
     (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '') ||
     req.socket?.remoteAddress ||
@@ -235,7 +211,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
     return;
   }
 
-  const validation = validateContactForm(body as Partial<ContactFormInput>);
+  const validation = validateContactForm(body);
   if (!validation.isValid) {
     sendJson(res, 400, {
       ok: false,
@@ -257,7 +233,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
 
   let emailSent = false;
   let webhookSent = false;
-  const deliveryErrors: string[] = [];
+  const deliveryErrors = [];
 
   if (resendApiKey && contactFromEmail) {
     try {
@@ -304,7 +280,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
   if (crmWebhookUrl && isSafeWebhookUrl(crmWebhookUrl)) {
     try {
       const payload = JSON.stringify({ source: 'pipeneed_website', ...enquiry });
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      const headers = { 'Content-Type': 'application/json' };
       if (crmWebhookSecret) {
         headers['X-Pipeneed-Signature'] = crypto
           .createHmac('sha256', crmWebhookSecret)

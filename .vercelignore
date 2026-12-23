@@ -1,0 +1,6 @@
+# Exclude local dev server and tooling from Vercel builds so Express auto-detection never triggers
+server.ts
+server.js
+.playwright-cli
+.aistudio
+src/**/*.test.ts
